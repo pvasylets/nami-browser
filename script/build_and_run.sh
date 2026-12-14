@@ -8,17 +8,29 @@ MIN_SYSTEM_VERSION="14.0"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
-APP_BUNDLE="$DIST_DIR/$APP_NAME.app"
+VERSION="0.1.0"
+if [[ "$MODE" == "--dmg" ]]; then
+  mkdir -p "$DIST_DIR"
+  STAGE="$(mktemp -d "$DIST_DIR/package.XXXXXXXX")"
+  trap 'rm -rf "$STAGE"' EXIT
+  APP_BUNDLE="$STAGE/$APP_NAME.app"
+  FLAGS=( -c release --arch arm64 --arch x86_64 )
+else
+  APP_BUNDLE="$DIST_DIR/$APP_NAME.app"
+  FLAGS=( -c release )
+fi
 APP_CONTENTS="$APP_BUNDLE/Contents"
 APP_MACOS="$APP_CONTENTS/MacOS"
 APP_BINARY="$APP_MACOS/$APP_NAME"
 INFO_PLIST="$APP_CONTENTS/Info.plist"
 
-pkill -f "^$APP_BINARY$" >/dev/null 2>&1 || true
+if [[ "$MODE" != "--dmg" ]]; then
+  pkill -f "^$APP_BINARY$" >/dev/null 2>&1 || true
+fi
 
 cd "$ROOT_DIR"
-swift build -c release
-BUILD_BINARY="$(swift build -c release --show-bin-path)/$APP_NAME"
+swift build "${FLAGS[@]}"
+BUILD_BINARY="$(swift build "${FLAGS[@]}" --show-bin-path)/$APP_NAME"
 
 mkdir -p "$APP_CONTENTS/Resources"
 cp Assets/Surf.png Assets/Nami.icns "$APP_CONTENTS/Resources/"
@@ -35,6 +47,8 @@ cat >"$INFO_PLIST" <<PLIST
   <string>$APP_NAME</string>
   <key>CFBundleIdentifier</key>
   <string>$BUNDLE_ID</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>1</string>
   <key>CFBundleName</key>
   <string>$APP_NAME</string>
   <key>CFBundlePackageType</key>
@@ -54,6 +68,16 @@ open_app() {
 }
 
 case "$MODE" in
+  --dmg)
+    lipo -verify_arch arm64 x86_64 "$APP_BINARY"
+    codesign --verify --deep --strict "$APP_BUNDLE"
+    ln -s /Applications "$STAGE/Applications"
+    cd "$DIST_DIR"
+    IMAGE="Nami-$VERSION-universal.dmg"
+    hdiutil create -ov -volname "Nami $VERSION" -fs HFS+ -format UDZO -srcfolder "$STAGE" "$IMAGE"
+    hdiutil verify "$IMAGE"
+    shasum -a 256 "$IMAGE" | tee "$IMAGE.sha256"
+    ;;
   run)
     open_app
     ;;
@@ -74,7 +98,7 @@ case "$MODE" in
     pgrep -x "$APP_NAME" >/dev/null
     ;;
   *)
-    echo "usage: $0 [run|--debug|--logs|--telemetry|--verify]" >&2
+    echo "usage: $0 [run|--dmg|--debug|--logs|--telemetry|--verify]" >&2
     exit 2
     ;;
 esac

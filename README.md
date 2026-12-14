@@ -10,7 +10,15 @@ A native macOS browser written in Swift. SwiftUI draws the interface and the sys
 
 Open a new tab and type an address or search query. Choose Google or DuckDuckGo under the search field. The sidebar keeps tabs within reach and folds away when you want the whole window for a page.
 
-## Build and run
+## Install on macOS 14 or later
+
+[Download Nami 0.1.0 for Apple Silicon and Intel (.dmg)](https://github.com/pvasylets/nami-browser/releases/download/v0.1.0/Nami-0.1.0-universal.dmg) · [Release notes and checksum](https://github.com/pvasylets/nami-browser/releases/tag/v0.1.0)
+
+Open the disk image, drag Nami into Applications, eject the disk image, then launch Nami from Applications. No Xcode or compilation is required.
+
+This preview is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. Review [Apple’s guidance for opening apps](https://support.apple.com/en-us/102445) and only proceed if you trust the download.
+
+## Build from source
 
 On macOS 14 or later with Xcode 15.3 or newer, run the following from the repository root.
 
@@ -18,7 +26,9 @@ On macOS 14 or later with Xcode 15.3 or newer, run the following from the reposi
 ./script/build_and_run.sh
 ```
 
-The script builds and launches `dist/Nami.app`. The app is signed locally for development. It has not been notarized by Apple.
+Use `./script/build_and_run.sh --dmg` to package a universal disk image without launching the app.
+
+By default the script builds and launches `dist/Nami.app`. The app is signed locally for development. It has not been notarized by Apple.
 
 ## Keyboard shortcuts
 
