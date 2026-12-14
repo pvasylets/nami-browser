@@ -69,7 +69,7 @@ open_app() {
 
 case "$MODE" in
   --dmg)
-    lipo -verify_arch arm64 x86_64 "$APP_BINARY"
+    lipo "$APP_BINARY" -verify_arch arm64 x86_64
     codesign --verify --deep --strict "$APP_BUNDLE"
     ln -s /Applications "$STAGE/Applications"
     cd "$DIST_DIR"
